@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FOXCRAFT — воксельная песочница в духе Minecraft на HTML, CSS и JavaScript.">
+  <title>FOXCRAFT — воксельная песочница</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="underwater"></div>
+  <div id="damageFlash"></div>
+  <div id="portalOverlay"></div>
+  <div id="sleepOverlay"></div>
+
+  <div id="crosshair" aria-hidden="true"></div>
+
+  <div id="hud">
+    <div id="debug" class="hidden"></div>
+
+    <div id="mobBar" class="hidden" aria-live="polite">
+      <div id="mobBarName"></div>
+      <div class="mob-bar-track"><div id="mobBarFill"></div></div>
+    </div>
+
+    <div id="bubbles" class="hidden" aria-label="Кислород"></div>
+    <div id="armorBar" class="hidden" aria-label="Броня"></div>
+    <div id="hearts" aria-label="Здоровье"></div>
+    <div id="hungerBar" aria-label="Сытость"></div>
+
+    <div id="sweetieDialogue" class="sweetie-dialogue" aria-live="polite">
+      <div class="sweetie-dlg-body">
+        <div class="sweetie-dlg-head">
+          <span id="sweetieDlgSpeaker" class="sweetie-dlg-speaker">Свити Фокс</span>
+          <span id="sweetieDlgAction" class="sweetie-dlg-action"></span>
+        </div>
+        <div id="sweetieDlgText" class="sweetie-dlg-text"></div>
+      </div>
+      <div class="sweetie-dlg-portrait-wrap">
+        <canvas id="sweetieDlgPortrait" width="96" height="96"></canvas>
+      </div>
+    </div>
+
+    <div id="blockToast"></div>
+
+    <!-- Чат (T / /) и команда /locate -->
+    <div id="chatBox" class="chat-box" aria-live="polite">
+      <div id="chatLog" class="chat-log"></div>
+      <div id="chatInputWrap" class="chat-input-wrap hidden">
+        <input id="chatInput" class="chat-input" type="text" maxlength="160" placeholder="Введите сообщение" autocomplete="off">
+      </div>
+    </div>
+
+    <div id="hotbar" aria-label="Быстрый доступ"></div>
+  </div>
+
+  <!-- Колесо действий компаньона Свити Фокс (поздние уровни 7-10) -->
+  <div id="companionWheel" class="overlay hidden" role="dialog" aria-label="Колесо действий Свити Фокс">
+    <div class="wheel-shell">
+      <button id="cwRideBtn" class="wheel-btn wheel-top" type="button">
+        <span class="wheel-title">Катание</span>
+        <span class="wheel-sub">Сесть на голову и управлять</span>
+      </button>
+      <button id="cwAngryBtn" class="wheel-btn wheel-right" type="button">
+        <span class="wheel-title">Разозлись</span>
+        <span class="wheel-sub">Игривая злость (1–2 сердца)</span>
+      </button>
+      <button id="cwAffectionBtn" class="wheel-btn wheel-bottom" type="button">
+        <span class="wheel-title">Нежность</span>
+        <span class="wheel-sub">На плечо / погладить</span>
+      </button>
+      <button id="cwPetBtn" class="wheel-btn wheel-left" type="button">
+        <span class="wheel-title">Погладить</span>
+        <span class="wheel-sub">+5% отношений</span>
+      </button>
+      <button id="cwCloseBtn" class="wheel-center" type="button" title="Закрыть (Esc)">
+        <div id="cwCenterTitle" class="wheel-center-title">Свити Фокс</div>
+        <div id="cwCenterMeta" class="wheel-center-meta">Ур. 7/10 · 0%</div>
+        <div class="wheel-center-hint">Закрыть</div>
+      </button>
+    </div>
+    <div id="cwOutfitRow" class="wheel-outfit-row" role="group" aria-label="Костюм Свити Фокс">
+      <button id="cwOutfitNormalBtn" class="wheel-outfit-btn" type="button" data-outfit="normal">Обычный</button>
+      <button id="cwOutfitLatexBtn" class="wheel-outfit-btn" type="button" data-outfit="latex">Латекс</button>
+      <button id="cwOutfitSportBtn" class="wheel-outfit-btn" type="button" data-outfit="sport">Спортивный</button>
+    </div>
+  </div>
+
+  <!-- Главное меню (в стиле оригинального Minecraft Java Edition) -->
+  <div id="menu" class="overlay mc-menu-overlay">
+    <div class="mc-menu-stage">
+      <div class="mc-title-wrap">
+        <div class="logo main-logo mc-logo">FOX<span>CRAFT</span></div>
+        <div class="mc-edition">FOX EDITION</div>
+        <div id="mcSplash" class="mc-splash">Сделано Fox25rus!</div>
+      </div>
+
+      <div class="mc-btn-stack">
+        <button id="playBtn" class="mc-btn mc-btn-primary" type="button">Играть</button>
+        <button id="creditsBtn" class="mc-btn" type="button">Авторы</button>
+        <div class="mc-btn-row">
+          <button id="skinBtn" class="mc-btn" type="button">Скин</button>
+          <button id="exitBtn" class="mc-btn" type="button">Выйти из игры</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mc-corner-bar">
+      <div class="mc-corner-left">
+        <span>FOXCRAFT 1.0</span>
+        <span class="mc-corner-sep">·</span>
+        <span id="seedLine" class="mc-seed-inline">Миры сохраняются автоматически</span>
+      </div>
+      <div class="mc-corner-right">Created by Fox25rus</div>
+    </div>
+  </div>
+
+  <!-- Список миров -->
+  <div id="worlds" class="overlay hidden">
+    <div class="panel wide worlds-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Выбор мира</h2>
+          <p class="subtitle small">Выберите сохранённый мир или создайте новый.</p>
+        </div>
+        <button id="createWorldBtn" class="btn primary" type="button">Создать мир</button>
+      </div>
+
+      <div id="worldsList" class="worlds-list"></div>
+
+      <div id="lockHint" class="hint hidden">
+        <span id="lockHintText"></span>
+        <button id="fallbackPlayBtn" class="btn small-btn hidden" type="button">Играть без захвата мыши</button>
+      </div>
+
+      <div class="panel-foot">
+        <button id="worldsBackBtn" class="btn" type="button">Назад в меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Создание нового мира -->
+  <div id="createWorld" class="overlay hidden">
+    <div class="panel create-panel">
+      <h2>Создать новый мир</h2>
+      <p class="subtitle small">Настройте режим игры и параметры генерации мира.</p>
+
+      <div class="settings create-form">
+        <div class="create-grid">
+          <label class="field-row">
+            <span>Название мира</span>
+            <input id="cwName" class="text-input" type="text" maxlength="32" placeholder="Новый мир" autocomplete="off">
+          </label>
+
+          <div class="field-row">
+            <span>Сид мира <small>(необязательно)</small></span>
+            <div class="seed-input-wrap">
+              <input id="cwSeed" class="text-input" type="text" maxlength="32" placeholder="Случайный" autocomplete="off">
+              <button id="cwRandomSeedBtn" class="chip" type="button" title="Случайный сид">Случайный</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-stack">
+          <span>Заготовленные ключи рядом со структурами</span>
+          <div class="chip-group" id="cwSeedPresets">
+            <button type="button" class="chip" data-seed="250777" data-name="Лисий храм">Лисий храм</button>
+            <button type="button" class="chip" data-seed="1143" data-name="Деревня (Равнина)">Деревня (Равнина)</button>
+            <button type="button" class="chip" data-seed="2254" data-name="Вишнёвая деревня">Вишнёвая деревня</button>
+            <button type="button" class="chip" data-seed="1638" data-name="Пустынная деревня">Пустынная деревня</button>
+            <button type="button" class="chip" data-seed="17665" data-name="Снежная деревня">Снежная деревня</button>
+            <button type="button" class="chip" data-seed="2144" data-name="Деревня в саванне">Саванна</button>
+            <button type="button" class="chip" data-seed="888123" data-name="Заброшенная шахта">Шахта</button>
+          </div>
+        </div>
+
+        <div class="create-grid">
+          <div class="setting-stack">
+            <span>Режим игры</span>
+            <div class="chip-group" id="cwGameMode">
+              <button type="button" class="chip active" data-val="survival">Выживание</button>
+              <button type="button" class="chip" data-val="creative">Творческий</button>
+            </div>
+          </div>
+
+          <div class="setting-stack">
+            <span>Сложность (пресеты)</span>
+            <div class="chip-group" id="cwDifficulty">
+              <button type="button" class="chip" data-val="peaceful">Мирная</button>
+              <button type="button" class="chip" data-val="easy">Лёгкая</button>
+              <button type="button" class="chip active" data-val="normal">Обычная</button>
+              <button type="button" class="chip" data-val="hard">Сложная</button>
+              <button type="button" class="chip" data-val="hardcore">Хардкор</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="create-grid">
+          <div class="setting-stack">
+            <span>Деревни с жителями</span>
+            <div class="chip-group" id="cwVillages">
+              <button type="button" class="chip active" data-val="true">Вкл</button>
+              <button type="button" class="chip" data-val="false">Выкл</button>
+            </div>
+          </div>
+
+          <label class="setting-stack">
+            <span class="range-label"><span>Дальность прорисовки</span><output id="cwRenderDistValue">4</output></span>
+            <input id="cwRenderDist" type="range" min="3" max="32" step="1" value="4">
+          </label>
+        </div>
+      </div>
+
+      <div class="row create-actions">
+        <button id="cwCancelBtn" class="btn" type="button">Отмена</button>
+        <button id="cwSubmitBtn" class="btn primary" type="button">Создать и играть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Авторы -->
+  <div id="credits" class="overlay hidden">
+    <div class="panel credits-panel">
+      <div class="logo small-logo">FOX<span>CRAFT</span></div>
+      <h2>Авторы</h2>
+      <div class="author-card">
+        <div class="author-badge">Создатель и разработчик</div>
+        <div class="author-name">Fox25rus</div>
+        <p class="author-desc">Воксельная песочница на чистом HTML, CSS, JavaScript и Three.js — с процедурной генерацией по шуму Перлина, физикой воды, деревнями, 50 блоками, 13 мобами и естественным процедурным звуком.</p>
+      </div>
+      <div class="panel-foot center">
+        <button id="creditsBackBtn" class="btn primary" type="button">Назад в меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Выбор скина -->
+  <div id="skinScreen" class="overlay hidden">
+    <div class="panel wide skin-screen-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Выбор скина</h2>
+          <p class="subtitle small">Выберите готовый скин или загрузите оригинальную PNG-развёртку Minecraft (64×64 или 64×32).</p>
+        </div>
+        <button id="skinBackBtn" class="btn" type="button">Назад</button>
+      </div>
+
+      <div class="skin-layout">
+        <div class="skin-stage-col">
+          <div class="skin-stage-box">
+            <canvas id="skinStageCanvas" width="240" height="300"></canvas>
+            <div class="skin-stage-hint">Перетащите мышью для вращения</div>
+          </div>
+          <div id="skinCurrentLabel" class="skin-current-label">Стив</div>
+        </div>
+
+        <div class="skin-controls-col">
+          <div class="surv-bag-label">Стандартные скины</div>
+          <div id="skinPresetsGrid" class="skin-presets-grid"></div>
+
+          <div class="skin-upload-box">
+            <input id="skinFileInput" type="file" accept="image/png,image/*" class="hidden">
+            <button id="skinUploadBtn" class="btn primary" type="button">Загрузить скин Minecraft (.png)</button>
+            <div id="skinUploadStatus" class="subhint">Поддерживаются официальные скины 64×64 и 64×32 (включая слой шляпы/волос).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран выхода -->
+  <div id="exitScreen" class="overlay hidden">
+    <div class="panel exit-panel">
+      <h2>До встречи!</h2>
+      <p class="subtitle small">Все миры сохранены. Вы можете закрыть эту вкладку браузера или вернуться в игру.</p>
+      <button id="exitReturnBtn" class="btn primary" type="button">Вернуться в главное меню</button>
+    </div>
+  </div>
+
+  <!-- Пауза -->
+  <div id="pause" class="overlay hidden">
+    <div class="panel">
+      <h2>Пауза</h2>
+      <p class="subtitle small">Мир ждёт. Можно передохнуть.</p>
+      <div class="row">
+        <button id="resumeBtn" class="btn primary" type="button">Продолжить</button>
+        <button id="toMenuBtn" class="btn" type="button">Сохранить и в меню</button>
+      </div>
+      <div class="settings">
+        <label class="setting-row">
+          <span>Дальность прорисовки</span>
+          <input id="renderDistRange" type="range" min="3" max="32" step="1" value="4">
+          <output id="renderDistValue">4</output>
+        </label>
+        <label class="setting-row">
+          <span>Чувствительность мыши</span>
+          <input id="sensRange" type="range" min="0.5" max="2.0" step="0.1" value="1.0">
+          <output id="sensValue">1.0×</output>
+        </label>
+        <div class="setting-inline">
+          <span>Время суток</span>
+          <div class="chip-group" id="timeChips">
+            <button type="button" class="chip" data-time="0.04">Утро</button>
+            <button type="button" class="chip" data-time="0.25">День</button>
+            <button type="button" class="chip" data-time="0.48">Закат</button>
+            <button type="button" class="chip" data-time="0.75">Ночь</button>
+          </div>
+        </div>
+        <div class="setting-inline">
+          <span>Режим игры</span>
+          <div class="chip-group" id="pauseGameModeChips">
+            <button type="button" class="chip active" data-mode="survival">Выживание</button>
+            <button type="button" class="chip" data-mode="creative">Творческий</button>
+          </div>
+        </div>
+        <div class="setting-inline">
+          <span>Сложность</span>
+          <div class="chip-group" id="pauseDifficultyChips">
+            <button type="button" class="chip" data-diff="peaceful">Мирная</button>
+            <button type="button" class="chip" data-diff="easy">Лёгкая</button>
+            <button type="button" class="chip active" data-diff="normal">Обычная</button>
+            <button type="button" class="chip" data-diff="hard">Сложная</button>
+            <button type="button" class="chip" data-diff="hardcore">Хардкор</button>
+          </div>
+        </div>
+      </div>
+      <div class="controls compact">
+        <div><kbd>W A S D</kbd><span>движение</span></div>
+        <div><kbd>Пробел</kbd><span>прыжок</span></div>
+        <div><kbd>ЛКМ / ПКМ</kbd><span>ломать/бить · ставить</span></div>
+        <div><kbd>E</kbd><span>инвентарь</span></div>
+        <div><kbd>F</kbd><span>полёт</span></div>
+        <div><kbd>M</kbd><span>звук</span></div>
+      </div>
+      <div id="pauseSeed" class="seed"></div>
+    </div>
+  </div>
+
+  <!-- Инвентарь и Крафт -->
+  <div id="inventory" class="overlay hidden">
+    <div class="panel wide inv-panel">
+      <div class="inv-head">
+        <h2 id="invTitle">Инвентарь</h2>
+        <div class="inv-head-actions">
+          <button id="invCloseBtn" class="btn primary small-close" type="button">Закрыть</button>
+        </div>
+      </div>
+
+      <!-- Творческий инвентарь -->
+      <div id="creativeInvView">
+        <div class="inv-tabs" id="invTabs"></div>
+        <div class="inv-cat-bar">
+          <div id="invCategoryTitle" class="inv-cat-title">Все предметы</div>
+          <input id="invSearch" type="search" placeholder="Поиск…" autocomplete="off">
+        </div>
+        <div id="invGrid"></div>
+        <div id="creativeHotbarWrap" class="creative-hotbar-wrap">
+          <div id="creativeHotbarGrid" class="surv-grid"></div>
+        </div>
+      </div>
+
+      <!-- Выживание: скин, броня, крафт 2x2 / верстак 3x3, рюкзак, хотбар -->
+      <div id="survivalInvView" class="hidden">
+        <div class="surv-top">
+          <div class="surv-paperdoll">
+            <div id="armorSlots" class="armor-slots"></div>
+            <div class="skin-box">
+              <canvas id="skinPreviewCanvas" width="96" height="148"></canvas>
+              <div id="armorDefLabel" class="armor-def-label">0/20</div>
+            </div>
+          </div>
+
+          <div class="surv-craft">
+            <div class="craft-header">
+              <span id="craftTitle">Крафт</span>
+            </div>
+            <div class="craft-workspace">
+              <div id="craftGrid" class="craft-grid size-2"></div>
+              <div class="craft-arrow">→</div>
+              <div id="craftResult" class="inv-slot result-slot"></div>
+            </div>
+            <div class="craft-book-row">
+              <button id="recipeBookToggleBtn" class="recipe-book-btn" type="button" title="Книга рецептов" aria-label="Книга рецептов">
+                <canvas id="recipeBookIcon" width="24" height="24"></canvas>
+              </button>
+            </div>
+          </div>
+
+          <div id="survRecipesPanel" class="surv-recipes hidden">
+            <div class="craft-header"><span>Рецепты</span></div>
+            <div id="recipeBookList" class="recipe-list"></div>
+          </div>
+        </div>
+
+        <div id="backpackGrid" class="surv-grid"></div>
+        <div class="surv-hotbar-head">
+          <div id="invHotbarGrid" class="surv-grid"></div>
+          <button id="creativeTrashBtn" class="creative-trash-btn hidden" type="button" title="Удалить предмет (Shift+клик — очистить всё)">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Сундук (27 слотов + инвентарь игрока) -->
+  <div id="chestModal" class="overlay hidden">
+    <div class="panel wide inv-panel container-panel">
+      <div class="inv-head">
+        <h2 id="chestTitle">Сундук</h2>
+        <div class="inv-head-actions">
+          <button id="chestCloseBtn" class="btn primary small-close" type="button">Закрыть</button>
+        </div>
+      </div>
+      <div id="chestGrid" class="surv-grid chest-grid"></div>
+      <div class="container-divider">Инвентарь</div>
+      <div id="chestBackpackGrid" class="surv-grid"></div>
+      <div id="chestHotbarGrid" class="surv-grid"></div>
+    </div>
+  </div>
+
+  <!-- Печь (сырьё, топливо, прогресс, результат + инвентарь игрока) -->
+  <div id="furnaceModal" class="overlay hidden">
+    <div class="panel wide inv-panel container-panel">
+      <div class="inv-head">
+        <h2 id="furnaceTitle">Печь</h2>
+        <div class="inv-head-actions">
+          <button id="furnaceCloseBtn" class="btn primary small-close" type="button">Закрыть</button>
+        </div>
+      </div>
+      <div class="furnace-workspace">
+        <div class="furnace-left">
+          <div id="furnaceInputSlot" class="inv-slot" title="Сырьё"></div>
+          <div class="furnace-flame-track" title="Топливо">
+            <div id="furnaceFlameFill" class="furnace-flame-fill"></div>
+          </div>
+          <div id="furnaceFuelSlot" class="inv-slot" title="Топливо"></div>
+        </div>
+        <div class="furnace-arrow-track">
+          <div id="furnaceProgFill" class="furnace-prog-fill"></div>
+          <span class="furnace-arrow-glyph">→</span>
+        </div>
+        <div id="furnaceOutputSlot" class="inv-slot result-slot" title="Результат"></div>
+      </div>
+      <div class="container-divider">Инвентарь</div>
+      <div id="furnaceBackpackGrid" class="surv-grid"></div>
+      <div id="furnaceHotbarGrid" class="surv-grid"></div>
+    </div>
+  </div>
+
+  <!-- Перетаскиваемый предмет и всплывающая подсказка предмета (как в оригинальном Minecraft) -->
+  <div id="cursorSlot" class="cursor-slot hidden" aria-hidden="true">
+    <canvas width="40" height="40"></canvas>
+    <span class="slot-count"></span>
+  </div>
+  <div id="itemTooltip" class="item-tooltip hidden" aria-hidden="true"></div>
+
+  <!-- Смерть -->
+  <div id="death" class="overlay hidden">
+    <div class="panel death-panel">
+      <h2>Вы погибли</h2>
+      <p class="subtitle small">Мир оказался суровее, чем казалось.</p>
+      <button id="respawnBtn" class="btn primary">Возродиться</button>
+    </div>
+  </div>
+
+  <!-- Загрузка -->
+  <div id="loading">
+    <div class="loading-inner">
+      <div class="spinner"></div>
+      <div id="loadingText">Создаём мир…</div>
+    </div>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <!-- Ядро -->
+  <script src="src/core/config.js"></script>
+  <script src="src/core/blocks.js"></script>
+  <script src="src/core/items.js"></script>
+  <script src="src/core/state.js"></script>
+  <script src="src/core/math.js"></script>
+  <!-- Рендер и текстуры -->
+  <script src="src/render/textures.js"></script>
+  <script src="src/render/paintings_data.js"></script>
+  <script src="src/render/sky.js"></script>
+  <!-- Мир -->
+  <script src="src/world/generator.js"></script>
+  <script src="src/world/water.js"></script>
+  <script src="src/world/chunks.js"></script>
+  <!-- Сущности и взаимодействие -->
+  <script src="src/entities/player.js"></script>
+  <script src="src/entities/mobs.js"></script>
+  <script src="src/entities/interaction.js"></script>
+  <!-- Звук -->
+  <script src="src/audio/sound.js"></script>
+  <!-- Интерфейс, скины и крафт -->
+  <script src="src/ui/icons.js"></script>
+  <script src="src/ui/skins.js"></script>
+  <script src="src/ui/crafting.js"></script>
+  <script src="src/ui/hud.js"></script>
+  <!-- Хранилище и сцена -->
+  <script src="src/storage/saves.js"></script>
+  <script src="src/render/scene.js"></script>
+  <!-- Точка входа -->
+  <script src="src/main.js"></script>
+</body>
+</html>

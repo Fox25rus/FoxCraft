@@ -1,0 +1,18 @@
+{
+  "serialize_name": "SweetieFox4D",
+  "localization_name": "sweetie_fox_4d",
+  "skins": [
+    {
+      "localization_name": "classic",
+      "geometry": "geometry.sweetie_fox_4d",
+      "texture": "sweetie_fox_4d.png",
+      "type": "free"
+    },
+    {
+      "localization_name": "latex",
+      "geometry": "geometry.sweetie_fox_latex_4d",
+      "texture": "sweetie_fox_latex_4d.png",
+      "type": "free"
+    }
+  ]
+}
